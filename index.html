@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenWrapped — Tu archivo, tu historia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0E0F12;
+      --surface: #15171C;
+      --surface-2: #1C1F26;
+      --ink: #F4F4F5;
+      --mute: #A1A1AA;
+      --line: rgba(255, 255, 255, 0.08);
+      --accent: #25F4EE;
+      --accent-2: #FE2C55;
+    }
+    * { box-sizing: border-box; }
+    button:focus-visible, label:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-radius: 8px;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-secondary {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 8px;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-secondary:hover { border-color: var(--ink); }
+    .btn-secondary:active { transform: scale(0.98); }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Minimalist Header -->
+  <header class="max-w-5xl mx-auto px-5 sm:px-8 pt-7 pb-5 flex items-center justify-between gap-4 border-b" style="border-color: var(--line);">
+    <div class="flex items-baseline gap-3">
+      <span class="font-medium text-base tracking-tight">OpenWrapped</span>
+      <span class="mono text-xs hidden sm:inline" style="color: var(--mute);">Local · MIT</span>
+    </div>
+    <div class="flex items-center gap-6 text-xs font-medium" style="color: var(--mute);">
+      <button id="btn-guide-toggle" type="button" class="hover:underline underline-offset-4">Cómo exportar</button>
+      <button id="btn-privacy" type="button" class="hover:underline underline-offset-4">Privacidad</button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-16">
+    <!-- VIEW 1: CLEAN LANDING WITH SPECIMEN PREVIEW -->
+    <section id="view-upload" class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+      <!-- Left: Direct Action + Compatible Platforms List -->
+      <div class="lg:col-span-7">
+        <h1 class="font-medium text-3xl sm:text-5xl tracking-tight leading-[1.1] [text-wrap:balance] mb-4">
+          Convierte tus datos oficiales en un Wrapped privado
+        </h1>
+        <p class="text-sm sm:text-base leading-relaxed mb-8 max-w-lg" style="color: var(--mute);">
+          Suelta el archivo que descargaste de tu red social. Detectamos la plataforma automáticamente y calculamos todo en tu dispositivo sin enviar nada fuera.
+        </p>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+          <label id="dropzone" class="btn-primary px-6 py-3.5 min-h-[44px] text-sm font-medium cursor-pointer inline-flex items-center justify-center gap-2.5">
+            <input id="file-input" type="file" accept=".zip,.txt,.json,.csv,.js" class="hidden" />
+            <span>Subir o soltar archivo</span>
+            <span class="mono text-xs opacity-70">.zip · .txt · .csv · .json</span>
+          </label>
+
+          <button id="btn-demo" type="button" class="btn-secondary px-5 py-3.5 min-h-[44px] text-sm font-medium text-center">
+            Ver ejemplo
+          </button>
+        </div>
+        <div id="status-msg" class="mb-6 mono text-xs hidden"></div>
+
+        <!-- Compatible Services List (quiet, clickable for guide/theme preview) -->
+        <div class="pt-6 border-t" style="border-color: var(--line);">
+          <div class="mono text-xs mb-3" style="color: var(--mute);">Compatibles (toca cualquiera para ver su guía)</div>
+          <div id="compat-list" class="flex flex-wrap gap-x-5 gap-y-2 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Right: Specimen Card (the one bright visual moment) -->
+      <div class="lg:col-span-5">
+        <div id="specimen-card" class="p-6 sm:p-7 border transition-colors" style="background: var(--surface); border-color: var(--line); border-radius: 16px;">
+          <div class="flex items-center justify-between mb-6">
+            <span id="spec-platform" class="mono text-xs" style="color: var(--mute);">TikTok · Jun–Dic 2026</span>
+            <span class="w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+          </div>
+
+          <div id="spec-num" class="font-medium text-5xl tracking-tight leading-none mb-2" style="color: var(--accent);">69,852</div>
+          <div id="spec-label" class="text-sm font-medium mb-6">videos en 184 días seguidos</div>
+
+          <!-- Clean SVG Mini-Chart Specimen -->
+          <div class="mb-6 pt-4 border-t" style="border-color: var(--line);">
+            <svg viewBox="0 0 280 76" width="100%" class="block overflow-visible" aria-hidden="true">
+              <line x1="0" y1="68" x2="280" y2="68" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+              <path d="M 8 42 L 60 12 L 112 20 L 164 24 L 216 36 L 268 24 L 268 68 L 8 68 Z" fill="var(--accent)" fill-opacity="0.12"/>
+              <polyline id="spec-line" points="8,42 60,12 112,20 164,24 216,36 268,24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="60" cy="12" r="4" fill="var(--accent)"/>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 pt-4 border-t text-xs" style="border-color: var(--line);">
+            <div>
+              <div id="spec-k1-val" class="font-medium text-sm">1:00 p.m.</div>
+              <div id="spec-k1-lbl" class="mono text-[11px]" style="color: var(--mute);">Hora pico</div>
+            </div>
+            <div>
+              <div id="spec-k2-val" class="font-medium text-sm">184 días</div>
+              <div id="spec-k2-lbl" class="mono text-[11px]" style="color: var(--mute);">Racha activa</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 7-SLIDE WRAPPED STORY -->
+    <section id="view-story" class="hidden max-w-3xl mx-auto">
+      <div class="flex items-center justify-between gap-6 mb-10">
+        <div id="story-progress" class="flex-1 grid grid-cols-7 gap-1.5"></div>
+        <button id="btn-back-upload" type="button" class="text-xs font-medium underline underline-offset-4 shrink-0" style="color: var(--mute);">
+          Otro archivo
+        </button>
+      </div>
+
+      <div id="slide-stage" class="min-h-[360px] flex flex-col justify-between fade-in"></div>
+
+      <div class="mt-10 pt-6 border-t flex flex-wrap items-center justify-between gap-4" style="border-color: var(--line);">
+        <div class="flex items-center gap-3">
+          <button id="btn-prev" type="button" class="btn-secondary px-4 py-2.5 min-h-[44px] text-xs font-medium disabled:opacity-30">
+            ← Anterior
+          </button>
+          <button id="btn-next" type="button" class="btn-primary px-5 py-2.5 min-h-[44px] text-xs font-medium">
+            Siguiente →
+          </button>
+        </div>
+
+        <div class="flex items-center gap-5">
+          <span id="slide-counter" class="mono text-xs" style="color: var(--mute);">1 / 7</span>
+          <button id="btn-export-png" type="button" class="btn-secondary px-4 py-2.5 min-h-[44px] text-xs font-medium">
+            Descargar foto PNG
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Guide Modal (shows step-by-step for selected compatible service) -->
+  <div id="guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75">
+    <div class="max-w-lg w-full p-6 sm:p-8 border" style="background: var(--surface); border-color: var(--line); border-radius: 12px;">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--line);">
+        <span id="modal-guide-title" class="font-medium text-base">Cómo pedir tus datos</span>
+        <button id="btn-close-guide" type="button" class="text-xs underline underline-offset-4">Cerrar</button>
+      </div>
+      <div id="modal-guide-tabs" class="flex flex-wrap gap-4 pb-3 mb-4 border-b text-xs" style="border-color: var(--line);"></div>
+      <ol id="modal-guide-steps" class="divide-y text-sm leading-relaxed" style="border-color: var(--line);"></ol>
+      <p id="modal-guide-note" class="text-xs mt-4 pt-3 border-t" style="border-color: var(--line); color: var(--mute);"></p>
+    </div>
+  </div>
+
+  <!-- Privacy Modal -->
+  <div id="privacy-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75">
+    <div class="max-w-md w-full p-6 sm:p-8 border" style="background: var(--surface); border-color: var(--line); border-radius: 12px;">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--line);">
+        <span class="font-medium text-base">Arquitectura local</span>
+        <button id="btn-close-privacy" type="button" class="text-xs underline underline-offset-4">Cerrar</button>
+      </div>
+      <div class="space-y-3 text-sm leading-relaxed" style="color: var(--mute);">
+        <p><strong style="color:var(--ink);">Sin servidores:</strong> Todo el análisis de archivos ZIP, TXT, JSON, CSV y JS se ejecuta en la memoria de tu navegador mediante <code>FileReader</code> y <code>JSZip</code>.</p>
+        <p><strong style="color:var(--ink);">Detección automática:</strong> Solo suelta tu exportación y la app reconoce la plataforma y ajusta las horas a tu zona horaria local.</p>
+        <p><strong style="color:var(--ink);">Código abierto (MIT):</strong> Un único archivo HTML auditable que no pide contraseñas, tokens ni sesiones.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STOPWORDS = new Set(['de','la','que','el','en','y','a','los','del','se','las','por','un','para','con','no','una','su','al','lo','como','más','pero','sus','le','ya','o','este','sí','porque','esta','entre','cuando','muy','sin','sobre','también','me','hasta','hay','donde','quien','desde','todo','nos','durante','todos','uno','les','ni','contra','otros','ese','eso','ante','ellos','e','esto','mí','antes','algunos','qué','unos','yo','otro','otras','otra','él','tanto','esa','estos','mucho','quienes','nada','muchos','cual','poco','ella','estar','estas','algunas','algo','nosotros','mi','mis','tú','te','ti','tu','tus','ellas','nosotras','vosotros','os','mío','mía','tuyo','suyo','the','and','to','of','a','in','is','it','you','that','for','on','are','with','as','be','at','this','have','from','or','by','not','but','what','all','were','we','when','your','can','said','there','an','which','do','their','if','will','up','out','so','no','si','es','va','ya','jaja','jajaja','xd','ok']);
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') { cell += '"'; i++; }
+          else if (c === '"') inQuotes = false;
+          else cell += c;
+        } else {
+          if (c === '"') inQuotes = true;
+          else if (c === ',') { row.push(cell.trim()); cell = ''; }
+          else if (c === '\n' || c === '\r') {
+            if (c === '\r' && next === '\n') i++;
+            row.push(cell.trim());
+            if (row.some(Boolean)) rows.push(row);
+            row = []; cell = '';
+          } else cell += c;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell.trim()); if (row.some(Boolean)) rows.push(row); }
+      return rows;
+    }
+
+    function computeStreak(dateStrings) {
+      const uniq = [...new Set(dateStrings)].sort();
+      if (!uniq.length) return 0;
+      let max = 1, cur = 1;
+      for (let i = 1; i < uniq.length; i++) {
+        const d1 = new Date(uniq[i - 1] + 'T00:00:00Z');
+        const d2 = new Date(uniq[i] + 'T00:00:00Z');
+        if ((d2 - d1) / 86400000 === 1) { cur++; if (cur > max) max = cur; }
+        else cur = 1;
+      }
+      return max;
+    }
+
+    function toLocalDateParts(utcStr) {
+      const iso = utcStr.includes('T') ? utcStr : utcStr.replace(' ', 'T') + 'Z';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return null;
+      return {
+        ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+        ymd: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+        hour: d.getHours(),
+        dow: d.getDay()
+      };
+    }
+
+    function parseFlexDate(raw) {
+      const s = (raw || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 7);
+      const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if (m) {
+        const yr = m[3].length === 2 ? '20' + m[3] : m[3];
+        const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+        const mo = b > 12 ? a : (a > 12 ? b : b);
+        return `${yr}-${String(mo).padStart(2, '0')}`;
+      }
+      return null;
+    }
+
+    function topEntries(obj, limit = 5) {
+      return Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit);
+    }
+
+    const PLATFORMS = {
+      tiktok: {
+        id: 'tiktok',
+        name: 'TikTok',
+        theme: { bg: '#0E0F12', surface: '#15171C', ink: '#F4F4F5', mute: '#A1A1AA', line: 'rgba(255,255,255,0.08)', accent: '#25F4EE', accent2: '#FE2C55' },
+        specimen: { label: 'TikTok · Jun–Dic 2026', num: '69,852', sub: 'videos en 184 días seguidos', k1v: '1:00 p.m.', k1l: 'Hora pico', k2v: '184 días', k2l: 'Racha activa' },
+        guide: [
+          'Abre TikTok y ve a Perfil → Menú → Ajustes y privacidad.',
+          'Entra en Cuenta → Descargar tus datos.',
+          'Elige formato TXT o JSON, marca Actividad y solicita la copia.',
+          'Sube el .zip completo, Historial de videos vistos.txt o user_data_tiktok.json.'
+        ],
+        note: 'Compatible con exportaciones TXT y JSON en español e inglés',
+        demo: () => ({
+          period: 'Jun – Dic 2026',
+          bigNumber: '69,852',
+          bigLabel: 'reproducciones en 184 días consecutivos',
+          narrative: 'Un promedio de 380 videos al día sin faltar ni una sola jornada.',
+          chartTitle: 'Reproducciones por mes',
+          chartType: 'line',
+          labels: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+          values: [8096, 14221, 12659, 12071, 9711, 12022],
+          habitTitle: 'Horario en tu zona local',
+          habitSub: 'Pico máximo a la 1:00 p.m. (5,673) y segundo aire a medianoche (4,329).',
+          bars: [
+            { label: 'Tarde (12p–6p)', pct: 40, val: '27,695' },
+            { label: 'Noche (6p–12a)', pct: 29, val: '20,009' },
+            { label: 'Madrugada (12a–6a)', pct: 24, val: '16,979' },
+            { label: 'Mañana (6a–12p)', pct: 7, val: '5,169' }
+          ],
+          kpis: [
+            { label: 'Videos únicos', value: '68,417' },
+            { label: 'Día récord', value: '1,023 (13 Jul)' },
+            { label: 'Reposts', value: '1,130' },
+            { label: 'Búsquedas', value: '631' }
+          ],
+          notes: [
+            'Búsqueda más repetida: "bonjourno tutti" y guías de GTA 6.',
+            '900 envíos directos, el 88% por burbuja de chat.',
+            'Sesiones repartidas entre Infinix X6525 y iPhone 15 Pro.'
+          ],
+          extras: [
+            { label: 'Regalos en Lives', value: '52 enviados' },
+            { label: 'Día favorito', value: 'Jueves (10,862)' },
+            { label: 'Wi-Fi', value: '94.4% de sesiones' }
+          ],
+          topListTitle: 'Tus 5 búsquedas más repetidas',
+          topList: [
+            { label: 'bonjourno tutti', value: '6 veces' },
+            { label: 'promo37la', value: '5 veces' },
+            { label: 'robar banco gta / gta 6', value: '7 veces' },
+            { label: 'sonido de sierra meme', value: '4 veces' },
+            { label: 'owala free sip sway', value: '4 veces' }
+          ],
+          archetype: 'Noctámbulo de sobremesa',
+          archetypeDesc: 'Tu ritmo combina picos fuertes a la 1:00 p.m. con sesiones de madrugada, sin fallar ni un día en 6 meses.',
+          dowBars: [
+            { label: 'Lun', pct: 98, top: false },
+            { label: 'Mar', pct: 95, top: false },
+            { label: 'Mié', pct: 94, top: false },
+            { label: 'Jue', pct: 100, top: true },
+            { label: 'Vie', pct: 90, top: false },
+            { label: 'Sáb', pct: 85, top: false },
+            { label: 'Dom', pct: 82, top: false }
+          ]
+        }),
+        parse: async (file) => {
+          let watchList = [], searchTerms = [], shareCount = 0, repostCount = 0, giftCount = 0, devices = {};
+          const lowerName = file.name.toLowerCase();
+          const parseTxtWatch = (txt) => {
+            for (const b of txt.split(/\n\s*\n/)) {
+              const dm = b.match(/(?:Fecha|Date):\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
+              const lm = b.match(/(?:Enlace|Link):\s*(\S+)/);
+              if (dm) watchList.push({ date: dm[1], link: lm ? lm[1] : '' });
+            }
+          };
+          const parseJsonTikTok = (json) => {
+            const act = json?.Activity || {};
+            for (const v of (act['Video Browsing History']?.VideoList || [])) if (v.Date) watchList.push({ date: v.Date, link: v.Link || '' });
+            for (const s of (act['Search History']?.SearchList || [])) if (s.SearchTerm) searchTerms.push(s.SearchTerm.toLowerCase());
+            shareCount += (act['Share History']?.ShareHistoryList || []).length;
+            for (const l of (act['Login History']?.LoginHistoryList || [])) if (l.DeviceModel) devices[l.DeviceModel] = (devices[l.DeviceModel] || 0) + 1;
+          };
+
+          if (lowerName.endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (entry.dir) continue;
+              const low = p.toLowerCase();
+              if (low.endsWith('.json') && (low.includes('tiktok') || low.includes('user_data'))) {
+                try { parseJsonTikTok(JSON.parse(await entry.async('string'))); } catch (_) {}
+              } else if (low.includes('videos vistos.txt') || low.includes('watch history.txt')) {
+                parseTxtWatch(await entry.async('string'));
+              } else if (low.includes('búsquedas.txt') || low.includes('busquedas.txt') || low.includes('search history.txt')) {
+                const t = await entry.async('string');
+                for (const m of t.matchAll(/(?:Término de búsqueda|Search Term):\s*(.+)/g)) searchTerms.push(m[1].trim().toLowerCase());
+              } else if (low.includes('contenido compartido.txt') || low.includes('share history.txt')) {
+                shareCount += ((await entry.async('string')).match(/Fecha:|Date:/g) || []).length;
+              } else if (low.includes('publicaciones compartidas.txt') || low.includes('repost')) {
+                repostCount += ((await entry.async('string')).match(/Fecha|Date/g) || []).length;
+              } else if (low.includes('compras.txt') || low.includes('purchase')) {
+                giftCount += ((await entry.async('string')).match(/Cantidad de Regalos:|GiftAmount:/g) || []).length;
+              } else if (low.includes('inicios de sesión.txt') || low.includes('login history.txt')) {
+                const t = await entry.async('string');
+                for (const m of t.matchAll(/(?:Modelo de dispositivo|DeviceModel):\s*(.+)/g)) {
+                  const dev = m[1].trim();
+                  if (dev) devices[dev] = (devices[dev] || 0) + 1;
+                }
+              }
+            }
+          } else if (lowerName.endsWith('.json')) {
+            parseJsonTikTok(JSON.parse(await file.text()));
+          } else {
+            parseTxtWatch(await file.text());
+          }
+          if (!watchList.length) throw new Error('No se encontraron reproducciones válidas de TikTok.');
+
+          const byMonth = {}, byDay = {}, byHour = Array(24).fill(0), byDow = Array(7).fill(0), linkCounts = {}, daysList = [];
+          for (const item of watchList) {
+            const p = toLocalDateParts(item.date);
+            if (!p) continue;
+            byMonth[p.ym] = (byMonth[p.ym] || 0) + 1;
+            byDay[p.ymd] = (byDay[p.ymd] || 0) + 1;
+            byHour[p.hour]++;
+            byDow[p.dow]++;
+            daysList.push(p.ymd);
+            if (item.link) linkCounts[item.link] = (linkCounts[item.link] || 0) + 1;
+          }
+          const total = daysList.length;
+          const uniqueLinks = Object.keys(linkCounts).length;
+          const streak = computeStreak(daysList);
+          const months = Object.keys(byMonth).sort();
+          const topDay = topEntries(byDay, 1)[0];
+          const peakHour = byHour.indexOf(Math.max(...byHour));
+          const dowNames = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+          const topDowIdx = byDow.indexOf(Math.max(...byDow));
+          const searchFreq = {};
+          for (const s of searchTerms) searchFreq[s] = (searchFreq[s] || 0) + 1;
+          const topSearch = topEntries(searchFreq, 3).map(x => `"${x[0]}" (${x[1]})`);
+          const topDev = topEntries(devices, 2).map(x => `${x[0]} (${x[1].toLocaleString('es-ES')})`);
+          const blocks = [
+            { label: 'Tarde (12p–6p)', val: byHour.slice(12,18).reduce((a,b)=>a+b,0) },
+            { label: 'Noche (6p–12a)', val: byHour.slice(18,24).reduce((a,b)=>a+b,0) },
+            { label: 'Madrugada (12a–6a)', val: byHour.slice(0,6).reduce((a,b)=>a+b,0) },
+            { label: 'Mañana (6a–12p)', val: byHour.slice(6,12).reduce((a,b)=>a+b,0) }
+          ].sort((a, b) => b.val - a.val);
+
+          const notes = [
+            `Día récord: ${topDay[0]} con ${topDay[1].toLocaleString('es-ES')} videos.`,
+            `Tu día favorito: ${dowNames[topDowIdx]} (${byDow[topDowIdx].toLocaleString('es-ES')} videos).`
+          ];
+          if (topSearch.length) notes.push(`Búsquedas top: ${topSearch.join(', ')}.`);
+          if (topDev.length) notes.push(`Equipos: ${topDev.join(' · ')}.`);
+
+          return {
+            period: `${months[0]} → ${months[months.length - 1]}`,
+            bigNumber: total.toLocaleString('es-ES'),
+            bigLabel: `videos vistos · racha de ${streak} días`,
+            narrative: `Promedio de ${Math.round(total / Object.keys(byDay).length)} videos por día activo (hora local).`,
+            chartTitle: 'Evolución mensual',
+            chartType: 'line',
+            labels: months,
+            values: months.map(k => byMonth[k]),
+            habitTitle: 'Franja horaria local',
+            habitSub: `Hora pico: ${String(peakHour).padStart(2, '0')}:00 (${byHour[peakHour].toLocaleString('es-ES')} videos)`,
+            bars: blocks.map(b => ({ label: b.label, pct: Math.round((b.val / total) * 100), val: b.val.toLocaleString('es-ES') })),
+            kpis: [
+              { label: 'Videos únicos', value: uniqueLinks ? uniqueLinks.toLocaleString('es-ES') : 'N/A' },
+              { label: 'Días activos', value: String(Object.keys(byDay).length) },
+              { label: 'Reposts / Shares', value: `${repostCount || 0} / ${shareCount || 0}` },
+              { label: 'Búsquedas', value: String(searchTerms.length) }
+            ],
+            notes,
+            extras: [
+              { label: 'Regalos enviados', value: String(giftCount) },
+              { label: 'Más repetido', value: `${Math.max(0, ...Object.values(linkCounts))}x` },
+              { label: 'Racha', value: `${streak} días` }
+            ],
+            topListTitle: topSearch.length ? 'Búsquedas y videos más repetidos' : 'Videos más repetidos',
+            topList: [
+              ...topEntries(searchFreq, 3).map(x => ({ label: `Búsqueda: ${x[0]}`, value: `${x[1]}x` })),
+              ...topEntries(linkCounts, 2).map((x, idx) => ({ label: `Video repetido #${idx + 1}`, value: `${x[1]}x`, href: x[0] }))
+            ],
+            archetype: peakHour < 5 ? 'Búho nocturno' : (peakHour >= 12 && peakHour <= 16 ? 'Noctámbulo de sobremesa' : 'Ritmo constante'),
+            archetypeDesc: `Tu día más activo es el ${dowNames[topDowIdx].toLowerCase()} y mantuviste una racha de ${streak} días seguidos.`,
+            dowBars: [1,2,3,4,5,6,0].map((dIdx, i) => ({
+              label: ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i],
+              pct: Math.round((byDow[dIdx] / Math.max(...byDow, 1)) * 100),
+              top: dIdx === topDowIdx
+            }))
+          };
+        }
+      },
+
+      whatsapp: {
+        id: 'whatsapp',
+        name: 'WhatsApp',
+        theme: { bg: '#0E1411', surface: '#141D18', ink: '#F0FDF4', mute: '#9CA3AF', line: 'rgba(255,255,255,0.08)', accent: '#25D366', accent2: '#128C7E' },
+        specimen: { label: 'WhatsApp · Año 2026', num: '18,420', sub: 'mensajes en tu grupo', k1v: '21:00', k1l: 'Hora pico', k2v: '6', k2l: 'Personas' },
+        guide: [
+          'Abre el chat en WhatsApp y toca el nombre del contacto o grupo.',
+          'Pulsa Exportar chat y selecciona Sin archivos.',
+          'Sube el archivo .txt o .zip generado aquí.'
+        ],
+        note: 'Compatible con formatos de fecha de Android e iOS (12h y 24h)',
+        demo: () => ({
+          period: 'Año 2026',
+          bigNumber: '18,420',
+          bigLabel: 'mensajes intercambiados en el grupo',
+          narrative: 'El 42% de la conversación ocurre entre las 8:00 p.m. y la medianoche.',
+          chartTitle: 'Mensajes por participante',
+          chartType: 'bar',
+          labels: ['Tú', 'Carlos', 'Sofía', 'Andrés', 'Valeria', 'Luis'],
+          values: [4820, 4190, 3540, 2610, 1980, 1280],
+          habitTitle: 'Peso en la conversación',
+          habitSub: 'Participación porcentual de los miembros más activos.',
+          bars: [
+            { label: 'Tú', pct: 26, val: '4,820' },
+            { label: 'Carlos', pct: 23, val: '4,190' },
+            { label: 'Sofía', pct: 19, val: '3,540' },
+            { label: 'Andrés', pct: 14, val: '2,610' }
+          ],
+          kpis: [
+            { label: 'Participantes', value: '6' },
+            { label: 'Multimedia', value: '1,240' },
+            { label: 'Hora pico', value: '21:00' },
+            { label: 'Día récord', value: '142 msgs' }
+          ],
+          notes: [
+            'Líder del grupo: Tú (26.2% de los mensajes).',
+            'Palabras frecuentes: "dale", "jajaja", "mañana".',
+            'Se enviaron 1,240 stickers, audios y fotos.'
+          ],
+          extras: [
+            { label: 'Racha diaria', value: '48 días' },
+            { label: 'Promedio/día', value: '50 msgs' },
+            { label: 'Enlaces', value: '312' }
+          ],
+          archetype: 'Motor del grupo',
+          archetypeDesc: 'Mantienes viva la conversación sobre todo por las noches.'
+        }),
+        parse: async (file) => {
+          let text = '';
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (!entry.dir && p.toLowerCase().endsWith('.txt')) { text = await entry.async('string'); break; }
+            }
+          } else text = await file.text();
+
+          const re = /^[\[\u200e\u200f]*(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?(?:\s*([ap])\.?\s*m\.?)?[\]\s\-–]+([^:]+):\s*(.+)$/i;
+          const senders = {}, hours = Array(24).fill(0), words = {}, byDay = {};
+          let total = 0, media = 0, links = 0;
+          for (const line of text.split(/\r?\n/)) {
+            const m = line.match(re);
+            if (!m) continue;
+            total++;
+            byDay[m[1]] = (byDay[m[1]] || 0) + 1;
+            let hr = parseInt(m[2], 10);
+            const ampm = (m[4] || '').toLowerCase();
+            if (ampm === 'p' && hr < 12) hr += 12;
+            if (ampm === 'a' && hr === 12) hr = 0;
+            if (!isNaN(hr) && hr < 24) hours[hr]++;
+            const s = m[5].trim();
+            senders[s] = (senders[s] || 0) + 1;
+            const msg = m[6];
+            if (/multimedia omitido|omitted|sticker|imagen omitida|audio omitido/i.test(msg)) media++;
+            else {
+              if (/https?:\/\//i.test(msg)) links++;
+              for (const w of msg.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/)) {
+                if (w.length >= 3 && !STOPWORDS.has(w)) words[w] = (words[w] || 0) + 1;
+              }
+            }
+          }
+          if (!total) throw new Error('No se reconoció el formato de chat de WhatsApp.');
+          const top = topEntries(senders, 6);
+          const topWords = topEntries(words, 4).map(w => `"${w[0]}" (${w[1]})`);
+          const topDay = topEntries(byDay, 1)[0];
+          const peakHour = hours.indexOf(Math.max(...hours));
+          return {
+            period: `${Object.keys(byDay).length} días activos`,
+            bigNumber: total.toLocaleString('es-ES'),
+            bigLabel: `mensajes entre ${Object.keys(senders).length} personas`,
+            narrative: `Promedio de ${Math.round(total / Object.keys(byDay).length)} mensajes por día activo.`,
+            chartTitle: 'Mensajes por participante',
+            chartType: 'bar',
+            labels: top.map(x => x[0].slice(0, 14)),
+            values: top.map(x => x[1]),
+            habitTitle: 'Top habladores',
+            habitSub: `Hora más activa: ${String(peakHour).padStart(2, '0')}:00`,
+            bars: top.slice(0, 4).map(x => ({ label: x[0].slice(0, 18), pct: Math.round((x[1] / total) * 100), val: x[1].toLocaleString('es-ES') })),
+            kpis: [
+              { label: 'Personas', value: String(Object.keys(senders).length) },
+              { label: 'Multimedia', value: media.toLocaleString('es-ES') },
+              { label: 'Hora pico', value: `${String(peakHour).padStart(2, '0')}:00` },
+              { label: 'Día récord', value: `${topDay[1]} (${topDay[0]})` }
+            ],
+            notes: [
+              `${top[0][0]} escribió el ${Math.round((top[0][1] / total) * 100)}% de todo el chat.`,
+              topWords.length ? `Palabras más usadas: ${topWords.join(', ')}.` : 'Chat predominantemente visual.',
+              `Se compartieron ${links.toLocaleString('es-ES')} enlaces.`
+            ],
+            extras: [
+              { label: 'Líder', value: top[0][0].slice(0, 14) },
+              { label: 'Enlaces', value: String(links) },
+              { label: 'Días activos', value: String(Object.keys(byDay).length) }
+            ],
+            topListTitle: 'Palabras más repetidas',
+            topList: topEntries(words, 5).map(w => ({ label: w[0], value: `${w[1]}x` })),
+            archetype: 'Chat activo',
+            archetypeDesc: `Pico de actividad a las ${String(peakHour).padStart(2, '0')}:00 con ${top[0][0]} liderando.`
+          };
+        }
+      },
+
+      netflix: {
+        id: 'netflix',
+        name: 'Netflix',
+        theme: { bg: '#110E0E', surface: '#1A1414', ink: '#F5F5F1', mute: '#A8A29E', line: 'rgba(255,255,255,0.08)', accent: '#E50914', accent2: '#FF6B6B' },
+        specimen: { label: 'Netflix · Año 2026', num: '412', sub: 'episodios y películas', k1v: 'Mayo', k1l: 'Mes récord', k2v: '88%', k2l: 'En series' },
+        guide: [
+          'Entra a Netflix.com → Cuenta → Perfiles → Actividad de visualización.',
+          'Baja hasta el final y pulsa Descargar todo (o pide tu archivo GDPR).',
+          'Sube NetflixViewingHistory.csv o el .zip aquí.'
+        ],
+        note: 'Soporta títulos con comas y fechas en formato europeo o estadounidense',
+        demo: () => ({
+          period: 'Año 2026',
+          bigNumber: '412',
+          bigLabel: 'episodios y películas reproducidas',
+          narrative: 'Mayo concentró 64 reproducciones, tu mes más intenso frente a la pantalla.',
+          chartTitle: 'Reproducciones por mes',
+          chartType: 'bar',
+          labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago'],
+          values: [38, 41, 29, 44, 64, 52, 48, 35],
+          habitTitle: 'Series frente a películas',
+          habitSub: 'Proporción del historial por formato.',
+          bars: [
+            { label: 'Episodios de series', pct: 88, val: '365' },
+            { label: 'Películas', pct: 12, val: '47' }
+          ],
+          kpis: [
+            { label: 'Series únicas', value: '28' },
+            { label: 'Películas', value: '47' },
+            { label: 'Mes récord', value: 'Mayo' },
+            { label: 'Serie #1', value: 'Stranger Things' }
+          ],
+          notes: [
+            'Tu mayor maratón: 9 episodios en un solo domingo.',
+            'El 88% de tu tiempo en Netflix fue en series.'
+          ],
+          extras: [
+            { label: 'Top #2', value: 'Dark' },
+            { label: 'Top #3', value: 'The Bear' },
+            { label: 'Formato', value: 'CSV' }
+          ],
+          archetype: 'Devorador de temporadas',
+          archetypeDesc: 'Prefieres engancharte a series largas antes que ver películas sueltas.'
+        }),
+        parse: async (file) => {
+          let csvText = '';
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (!entry.dir && (p.toLowerCase().endsWith('viewingactivity.csv') || p.toLowerCase().endsWith('netflixviewinghistory.csv'))) {
+                csvText = await entry.async('string'); break;
+              }
+            }
+          } else csvText = await file.text();
+          const rows = parseCSV(csvText);
+          if (rows.length < 2) throw new Error('CSV vacío o sin formato de Netflix.');
+          const headers = rows[0].map(h => h.toLowerCase());
+          const titleIdx = headers.indexOf('title') !== -1 ? headers.indexOf('title') : 0;
+          const dateIdx = headers.indexOf('start time') !== -1 ? headers.indexOf('start time') : (headers.indexOf('date') !== -1 ? headers.indexOf('date') : 1);
+          const shows = {}, byMonth = {};
+          let movies = 0, totalRows = 0;
+          for (let i = 1; i < rows.length; i++) {
+            const title = rows[i][titleIdx];
+            if (!title) continue;
+            totalRows++;
+            const name = title.includes(':') ? title.split(':')[0].trim() : title;
+            if (!title.includes(':')) movies++;
+            shows[name] = (shows[name] || 0) + 1;
+            const ym = parseFlexDate(rows[i][dateIdx]);
+            if (ym) byMonth[ym] = (byMonth[ym] || 0) + 1;
+          }
+          if (!totalRows) throw new Error('No se encontraron títulos válidos.');
+          const top = topEntries(shows, 5);
+          const months = Object.keys(byMonth).sort().slice(-10);
+          const seriesPct = Math.round(((totalRows - movies) / totalRows) * 100);
+          return {
+            period: months.length ? `${months[0]} → ${months[months.length - 1]}` : 'Historial',
+            bigNumber: totalRows.toLocaleString('es-ES'),
+            bigLabel: 'títulos reproducidos en tu perfil',
+            narrative: `Exploraste ${Object.keys(shows).length} series y películas distintas.`,
+            chartTitle: months.length ? 'Reproducciones por mes' : 'Top títulos',
+            chartType: 'bar',
+            labels: months.length ? months : top.map(s => s[0].slice(0, 14)),
+            values: months.length ? months.map(m => byMonth[m]) : top.map(s => s[1]),
+            habitTitle: 'Tus títulos más vistos',
+            habitSub: `${seriesPct}% episodios de series · ${100 - seriesPct}% películas`,
+            bars: top.slice(0, 4).map(s => ({ label: s[0].slice(0, 22), pct: Math.round((s[1] / top[0][1]) * 100), val: `${s[1]}x` })),
+            kpis: [
+              { label: 'Títulos únicos', value: String(Object.keys(shows).length) },
+              { label: 'Películas est.', value: String(movies) },
+              { label: 'Serie #1', value: top[0][0].slice(0, 14) },
+              { label: 'Episodios #1', value: `${top[0][1]}x` }
+            ],
+            notes: [
+              `Título más visto: ${top[0][0]} (${top[0][1]} entradas).`,
+              top[1] ? `Segundo lugar: ${top[1][0]} (${top[1][1]} entradas).` : 'Historial compacto.',
+              `Proporción de películas sueltas: ${100 - seriesPct}%.`
+            ],
+            extras: [
+              { label: 'Top #2', value: top[1] ? top[1][0].slice(0, 14) : 'N/A' },
+              { label: 'Top #3', value: top[2] ? top[2][0].slice(0, 14) : 'N/A' },
+              { label: 'Series %', value: `${seriesPct}%` }
+            ],
+            topListTitle: 'Top 5 títulos más vistos',
+            topList: top.map(s => ({ label: s[0], value: `${s[1]}x` })),
+            archetype: seriesPct > 70 ? 'Devorador de series' : 'Cinéfilo de sofá',
+            archetypeDesc: `${top[0][0]} fue tu título principal con ${top[0][1]} reproducciones.`
+          };
+        }
+      },
+
+      instagram: {
+        id: 'instagram',
+        name: 'Instagram',
+        theme: { bg: '#181115', surface: '#22181E', ink: '#FDF2F8', mute: '#D1B3C4', line: 'rgba(255,255,255,0.08)', accent: '#F43F5E', accent2: '#FB923C' },
+        specimen: { label: 'Instagram · Año 2026', num: '4,890', sub: 'likes en 312 cuentas', k1v: '620', k1l: 'Guardados', k2v: 'Octubre', k2l: 'Mes pico' },
+        guide: [
+          'Abre Instagram → Centro de cuentas → Tu información y permisos.',
+          'Pulsa Descargar tu información y elige formato JSON.',
+          'Sube el .zip o liked_posts.json aquí.'
+        ],
+        note: 'Es necesario elegir formato JSON (no HTML) al solicitar la descarga',
+        demo: () => ({
+          period: 'Año 2026',
+          bigNumber: '4,890',
+          bigLabel: 'likes repartidos en 312 cuentas',
+          narrative: 'Guardaste 620 publicaciones para consultarlas después.',
+          chartTitle: 'Likes por mes',
+          chartType: 'line',
+          labels: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+          values: [680, 740, 810, 790, 990, 880],
+          habitTitle: 'Tus cuentas más apoyadas',
+          habitSub: 'Perfiles con más likes registrados.',
+          bars: [
+            { label: '@fotografia.urbana', pct: 100, val: '184' },
+            { label: '@diseno.diario', pct: 74, val: '136' },
+            { label: '@archivo.retro', pct: 52, val: '96' }
+          ],
+          kpis: [
+            { label: 'Guardados', value: '620' },
+            { label: 'Cuentas', value: '312' },
+            { label: 'Mes récord', value: 'Octubre' },
+            { label: 'Top #1', value: '@fotografia' }
+          ],
+          notes: [
+            'Guardas 1 de cada 8 publicaciones a las que das like.',
+            'Octubre fue tu mes más activo con 990 likes.'
+          ],
+          extras: [
+            { label: 'Comentarios', value: '148' },
+            { label: 'Guardados', value: '620' },
+            { label: 'Cuentas', value: '312' }
+          ],
+          archetype: 'Curador visual',
+          archetypeDesc: 'No solo das like: guardas referencias constantemente.'
+        }),
+        parse: async (file) => {
+          let liked = null, savedCount = 0, commentCount = 0;
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (entry.dir) continue;
+              const low = p.toLowerCase();
+              if (low.endsWith('liked_posts.json')) liked = JSON.parse(await entry.async('string'));
+              if (low.endsWith('saved_posts.json')) savedCount = (JSON.parse(await entry.async('string')).saved_saved_media || []).length;
+              if (low.includes('comments') && low.endsWith('.json')) {
+                try {
+                  const cj = JSON.parse(await entry.async('string'));
+                  commentCount += Array.isArray(cj) ? cj.length : (cj.comments_media_comments || []).length;
+                } catch (_) {}
+              }
+            }
+          } else liked = JSON.parse(await file.text());
+          const items = liked?.likes_media_likes || [];
+          if (!items.length) throw new Error('No se encontró liked_posts.json válido.');
+          const accs = {}, byMonth = {};
+          for (const it of items) {
+            const a = it.title || 'desconocido';
+            accs[a] = (accs[a] || 0) + 1;
+            const ts = it.string_list_data?.[0]?.timestamp;
+            if (ts) {
+              const ym = new Date(ts * 1000).toISOString().slice(0, 7);
+              byMonth[ym] = (byMonth[ym] || 0) + 1;
+            }
+          }
+          const top = topEntries(accs, 5);
+          const months = Object.keys(byMonth).sort().slice(-10);
+          return {
+            period: months.length ? `${months[0]} → ${months[months.length - 1]}` : 'JSON',
+            bigNumber: items.length.toLocaleString('es-ES'),
+            bigLabel: `likes en ${Object.keys(accs).length} cuentas`,
+            narrative: `Guardaste ${savedCount.toLocaleString('es-ES')} posts y dejaste ${commentCount.toLocaleString('es-ES')} comentarios.`,
+            chartTitle: 'Likes por mes',
+            chartType: 'line',
+            labels: months,
+            values: months.map(m => byMonth[m]),
+            habitTitle: 'Cuentas más likeadas',
+            habitSub: 'Ranking extraído de tu historial.',
+            bars: top.slice(0,4).map(a => ({ label: `@${a[0]}`, pct: Math.round((a[1] / top[0][1]) * 100), val: String(a[1]) })),
+            kpis: [
+              { label: 'Cuentas', value: String(Object.keys(accs).length) },
+              { label: 'Guardados', value: String(savedCount) },
+              { label: 'Comentarios', value: String(commentCount) },
+              { label: 'Top #1', value: `@${top[0][0].slice(0, 11)}` }
+            ],
+            notes: top.slice(0, 3).map((a, i) => `#${i + 1}: @${a[0]} recibió ${a[1]} likes.`),
+            extras: [
+              { label: 'Likes #1', value: String(top[0][1]) },
+              { label: 'Guardados', value: String(savedCount) },
+              { label: 'Comentarios', value: String(commentCount) }
+            ],
+            topListTitle: 'Top 5 cuentas más likeadas',
+            topList: top.map(a => ({ label: `@${a[0]}`, value: `${a[1]} likes` })),
+            archetype: 'Curador visual',
+            archetypeDesc: `Apoyaste a ${Object.keys(accs).length} cuentas con @${top[0][0]} en primer lugar.`
+          };
+        }
+      },
+
+      x: {
+        id: 'x',
+        name: 'X / Twitter',
+        theme: { bg: '#0A0E14', surface: '#111822', ink: '#F8FAFC', mute: '#94A3B8', line: 'rgba(255,255,255,0.08)', accent: '#1D9BF0', accent2: '#38BDF8' },
+        specimen: { label: 'X / Twitter · Año 2026', num: '1,240', sub: 'posts publicados', k1v: '8,910', k1l: 'Likes', k2v: '64%', k2l: 'Respuestas' },
+        guide: [
+          'En X ve a Configuración → Tu cuenta → Descarga un archivo de tus datos.',
+          'Sube el .zip completo o el fichero data/tweets.js.'
+        ],
+        note: 'Limpia el prefijo window.YTD.tweets automáticamente en memoria',
+        demo: () => ({
+          period: 'Año 2026',
+          bigNumber: '1,240',
+          bigLabel: 'publicaciones en tu línea temporal',
+          narrative: 'Acumulaste 8,910 likes y 1,050 reposts a lo largo del año.',
+          chartTitle: 'Posts por mes',
+          chartType: 'bar',
+          labels: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+          values: [180, 220, 195, 240, 210, 195],
+          habitTitle: 'Conversación frente a originales',
+          habitSub: 'Proporción de respuestas en hilos.',
+          bars: [
+            { label: 'Respuestas', pct: 64, val: '794' },
+            { label: 'Posts originales', pct: 36, val: '446' }
+          ],
+          kpis: [
+            { label: 'Likes', value: '8,910' },
+            { label: 'Reposts', value: '1,050' },
+            { label: 'Media likes', value: '7.2' },
+            { label: 'Mes pico', value: 'Septiembre' }
+          ],
+          notes: [
+            'Septiembre fue tu mes más activo con 240 posts.',
+            'El 64% de tu actividad fueron respuestas.'
+          ],
+          extras: [
+            { label: 'Likes dados', value: '3,410' },
+            { label: 'Respuestas', value: '64%' },
+            { label: 'Originales', value: '36%' }
+          ],
+          archetype: 'Conversador de hilos',
+          archetypeDesc: 'Pasas más tiempo respondiendo debates que publicando posts sueltos.'
+        }),
+        parse: async (file) => {
+          let jsText = '', likesGiven = 0;
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (entry.dir) continue;
+              const low = p.toLowerCase();
+              if (low.endsWith('tweets.js')) jsText = await entry.async('string');
+              if (low.endsWith('like.js')) {
+                try {
+                  const lt = await entry.async('string');
+                  likesGiven = JSON.parse(lt.replace(/^window\.YTD\.like\.part\d+\s*=\s*/, '')).length;
+                } catch (_) {}
+              }
+            }
+          } else jsText = await file.text();
+          const data = JSON.parse(jsText.replace(/^window\.YTD\.tweets\.part\d+\s*=\s*/, ''));
+          if (!Array.isArray(data) || !data.length) throw new Error('tweets.js inválido.');
+          const byMonth = {}, mentions = {};
+          let favs = 0, rts = 0, replies = 0;
+          for (const item of data) {
+            const t = item.tweet || item;
+            favs += parseInt(t.favorite_count || 0, 10);
+            rts += parseInt(t.retweet_count || 0, 10);
+            if (t.in_reply_to_status_id_str) replies++;
+            if (t.in_reply_to_screen_name) mentions[t.in_reply_to_screen_name] = (mentions[t.in_reply_to_screen_name] || 0) + 1;
+            if (t.created_at) {
+              const ym = new Date(t.created_at).toISOString().slice(0, 7);
+              byMonth[ym] = (byMonth[ym] || 0) + 1;
+            }
+          }
+          const months = Object.keys(byMonth).sort().slice(-10);
+          const repPct = Math.round((replies / data.length) * 100);
+          const topMention = topEntries(mentions, 5);
+          return {
+            period: months.length ? `${months[0]} → ${months[months.length - 1]}` : 'Archivo X',
+            bigNumber: data.length.toLocaleString('es-ES'),
+            bigLabel: 'publicaciones analizadas',
+            narrative: `Acumulaste ${favs.toLocaleString('es-ES')} likes y ${rts.toLocaleString('es-ES')} reposts.`,
+            chartTitle: 'Publicaciones por mes',
+            chartType: 'bar',
+            labels: months,
+            values: months.map(m => byMonth[m]),
+            habitTitle: 'Conversación vs. Originales',
+            habitSub: 'Cómo usas la plataforma.',
+            bars: [
+              { label: 'Respuestas', pct: repPct, val: replies.toLocaleString('es-ES') },
+              { label: 'Originales', pct: 100 - repPct, val: (data.length - replies).toLocaleString('es-ES') }
+            ],
+            kpis: [
+              { label: 'Likes', value: favs.toLocaleString('es-ES') },
+              { label: 'Reposts', value: rts.toLocaleString('es-ES') },
+              { label: 'Media likes', value: (favs / data.length).toFixed(1) },
+              { label: 'Respuestas', value: `${repPct}%` }
+            ],
+            notes: [
+              `Promedio de ${(favs / data.length).toFixed(1)} likes por post.`,
+              topMention.length ? `Cuentas frecuentes: @${topMention[0][0]}.` : `${replies.toLocaleString('es-ES')} respuestas.`
+            ],
+            extras: [
+              { label: 'Likes dados', value: likesGiven ? likesGiven.toLocaleString('es-ES') : 'N/A' },
+              { label: 'Respuestas', value: `${repPct}%` },
+              { label: 'Originales', value: `${100 - repPct}%` }
+            ],
+            topListTitle: 'Cuentas con las que más conversas',
+            topList: topMention.map(m => ({ label: `@${m[0]}`, value: `${m[1]} respuestas` })),
+            archetype: repPct > 55 ? 'Conversador de hilos' : 'Emisor original',
+            archetypeDesc: `${repPct}% de tus publicaciones fueron respuestas en conversaciones.`
+          };
+        }
+      },
+
+      letterboxd: {
+        id: 'letterboxd',
+        name: 'Letterboxd',
+        theme: { bg: '#14181C', surface: '#1C2229', ink: '#F1F5F9', mute: '#94A3B8', line: 'rgba(255,255,255,0.08)', accent: '#00E054', accent2: '#FF8000' },
+        specimen: { label: 'Letterboxd · Año 2026', num: '96', sub: 'películas en tu diario', k1v: '3.8 ★', k1l: 'Nota media', k2v: '14', k2l: '5 estrellas' },
+        guide: [
+          'En Letterboxd.com ve a Settings → Import & Export.',
+          'Pulsa Export Your Data.',
+          'Sube el .zip o diary.csv aquí.'
+        ],
+        note: 'Analiza títulos con comas, calificaciones y rewatches',
+        demo: () => ({
+          period: 'Año 2026',
+          bigNumber: '96',
+          bigLabel: 'películas registradas en tu diario',
+          narrative: 'Tu calificación promedio fue de 3.8 estrellas, con 19 rewatches.',
+          chartTitle: 'Películas por mes',
+          chartType: 'bar',
+          labels: ['Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov'],
+          values: [12, 15, 11, 14, 23, 16],
+          habitTitle: 'Estrenos frente a rewatches',
+          habitSub: 'Octubre fue tu mes más activo con 23 películas.',
+          bars: [
+            { label: 'Primer visionado', pct: 80, val: '77' },
+            { label: 'Rewatches', pct: 20, val: '19' }
+          ],
+          kpis: [
+            { label: 'Nota media', value: '3.8 ★' },
+            { label: '5 estrellas', value: '14' },
+            { label: 'Rewatches', value: '19' },
+            { label: 'Mes pico', value: 'Octubre' }
+          ],
+          notes: [
+            '14 películas alcanzaron tus 5 estrellas.',
+            'El 20% de tu año fueron segundas vistas.'
+          ],
+          extras: [
+            { label: 'Calificadas', value: '88' },
+            { label: 'Rewatches', value: '20%' },
+            { label: 'Mes pico', value: 'Octubre' }
+          ],
+          archetype: 'Cinéfilo metódico',
+          archetypeDesc: 'Octubre fue tu mes más fuerte frente a la pantalla.'
+        }),
+        parse: async (file) => {
+          let csv = '';
+          if (file.name.toLowerCase().endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            for (const [p, entry] of Object.entries(zip.files)) {
+              if (!entry.dir && (p.toLowerCase().endsWith('diary.csv') || p.toLowerCase().endsWith('ratings.csv') || p.toLowerCase().endsWith('watched.csv'))) {
+                csv = await entry.async('string');
+                if (p.toLowerCase().endsWith('diary.csv')) break;
+              }
+            }
+          } else csv = await file.text();
+          const rows = parseCSV(csv);
+          if (rows.length < 2) throw new Error('CSV vacío o inválido.');
+          const h = rows[0].map(x => x.toLowerCase());
+          const nIdx = h.indexOf('name');
+          const rIdx = h.indexOf('rating');
+          const dIdx = h.indexOf('watched date') !== -1 ? h.indexOf('watched date') : h.indexOf('date');
+          const rwIdx = h.indexOf('rewatch');
+          const byMonth = {}, fiveList = [];
+          let sum = 0, rated = 0, five = 0, rw = 0;
+          for (let i = 1; i < rows.length; i++) {
+            const c = rows[i];
+            if (rIdx !== -1) {
+              const r = parseFloat(c[rIdx]);
+              if (!isNaN(r)) {
+                sum += r; rated++;
+                if (r === 5) { five++; if (nIdx !== -1 && c[nIdx]) fiveList.push({ label: c[nIdx], value: '5 ★' }); }
+              }
+            }
+            if (rwIdx !== -1 && /yes/i.test(c[rwIdx] || '')) rw++;
+            if (dIdx !== -1) {
+              const ym = parseFlexDate(c[dIdx]);
+              if (ym) byMonth[ym] = (byMonth[ym] || 0) + 1;
+            }
+          }
+          const total = rows.length - 1;
+          const rwPct = Math.round((rw / total) * 100);
+          const months = Object.keys(byMonth).sort().slice(-10);
+          return {
+            period: months.length ? `${months[0]} → ${months[months.length - 1]}` : 'Diario',
+            bigNumber: String(total),
+            bigLabel: 'películas registradas',
+            narrative: `Nota promedio de ${rated ? (sum / rated).toFixed(2) : 'N/A'} estrellas.`,
+            chartTitle: 'Películas por mes',
+            chartType: 'bar',
+            labels: months,
+            values: months.map(m => byMonth[m]),
+            habitTitle: 'Estrenos vs. Rewatches',
+            habitSub: `Calificaste ${rated} de ${total} películas.`,
+            bars: [
+              { label: 'Nuevas para ti', pct: 100 - rwPct, val: String(total - rw) },
+              { label: 'Rewatches', pct: rwPct, val: String(rw) }
+            ],
+            kpis: [
+              { label: 'Nota media', value: rated ? `${(sum / rated).toFixed(2)} ★` : 'N/A' },
+              { label: '5 estrellas', value: String(five) },
+              { label: 'Rewatches', value: String(rw) },
+              { label: 'Calificadas', value: String(rated) }
+            ],
+            notes: [
+              `${five} películas obtuvieron 5 estrellas.`,
+              `Volviste a ver ${rw} títulos.`
+            ],
+            extras: [
+              { label: 'Calificadas', value: String(rated) },
+              { label: '5 estrellas', value: String(five) },
+              { label: 'Rewatches', value: `${rwPct}%` }
+            ],
+            topListTitle: 'Tus películas de 5 estrellas',
+            topList: fiveList.slice(0, 5),
+            archetype: 'Cinéfilo metódico',
+            archetypeDesc: `Promedio de ${rated ? (sum / rated).toFixed(2) : 'N/A'} estrellas en ${total} películas.`
+          };
+        }
+      }
+    };
+
+    let activeId = 'tiktok';
+    let currentData = null;
+    let slideIndex = 0;
+    let chartInstance = null;
+
+    const fileInput = document.getElementById('file-input');
+    const statusMsg = document.getElementById('status-msg');
+
+    async function autoDetectPlatform(file) {
+      const name = file.name.toLowerCase();
+      if (name.includes('tiktok')) return 'tiktok';
+      if (name.includes('whatsapp') || name.includes('chat de whatsapp') || name.includes('_chat')) return 'whatsapp';
+      if (name.includes('netflix') || name.includes('viewing')) return 'netflix';
+      if (name.includes('liked_posts') || name.includes('instagram')) return 'instagram';
+      if (name.includes('tweets') || name.includes('twitter')) return 'x';
+      if (name.includes('diary') || name.includes('letterboxd')) return 'letterboxd';
+
+      if (name.endsWith('.zip')) {
+        const zip = await JSZip.loadAsync(file);
+        const paths = Object.keys(zip.files).map(p => p.toLowerCase());
+        if (paths.some(p => p.includes('videos vistos.txt') || p.includes('watch history.txt') || p.includes('tiktok'))) return 'tiktok';
+        if (paths.some(p => p.endsWith('liked_posts.json'))) return 'instagram';
+        if (paths.some(p => p.endsWith('tweets.js'))) return 'x';
+        if (paths.some(p => p.endsWith('diary.csv') || p.endsWith('watched.csv'))) return 'letterboxd';
+        if (paths.some(p => p.endsWith('viewingactivity.csv') || p.endsWith('netflixviewinghistory.csv'))) return 'netflix';
+        if (paths.some(p => p.endsWith('.txt'))) return 'whatsapp';
+      }
+      return activeId;
+    }
+
+    function applyTheme(t) {
+      const r = document.documentElement.style;
+      r.setProperty('--bg', t.bg);
+      r.setProperty('--surface', t.surface);
+      r.setProperty('--ink', t.ink);
+      r.setProperty('--mute', t.mute);
+      r.setProperty('--line', t.line);
+      r.setProperty('--accent', t.accent);
+      r.setProperty('--accent-2', t.accent2);
+    }
+
+    function renderCompatList() {
+      const el = document.getElementById('compat-list');
+      el.innerHTML = '';
+      Object.values(PLATFORMS).forEach(p => {
+        const active = p.id === activeId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'transition hover:opacity-100 pb-0.5 border-b';
+        btn.style.color = active ? 'var(--ink)' : 'var(--mute)';
+        btn.style.borderColor = active ? 'var(--accent)' : 'transparent';
+        btn.textContent = p.name;
+        btn.addEventListener('click', () => {
+          previewPlatform(p.id);
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function previewPlatform(id) {
+      activeId = id;
+      const p = PLATFORMS[id];
+      applyTheme(p.theme);
+      renderCompatList();
+
+      document.getElementById('spec-platform').textContent = p.specimen.label;
+      document.getElementById('spec-num').textContent = p.specimen.num;
+      document.getElementById('spec-label').textContent = p.specimen.sub;
+      document.getElementById('spec-k1-val').textContent = p.specimen.k1v;
+      document.getElementById('spec-k1-lbl').textContent = p.specimen.k1l;
+      document.getElementById('spec-k2-val').textContent = p.specimen.k2v;
+      document.getElementById('spec-k2-lbl').textContent = p.specimen.k2l;
+
+      updateGuideModal(id);
+    }
+
+    function updateGuideModal(id) {
+      const p = PLATFORMS[id];
+      document.getElementById('modal-guide-title').textContent = `Cómo exportar desde ${p.name}`;
+      document.getElementById('modal-guide-steps').innerHTML = p.guide
+        .map((s, i) => `<li class="py-3 flex gap-3" style="border-color: var(--line);"><span class="mono text-xs pt-0.5" style="color: var(--mute);">0${i + 1}</span><span>${s}</span></li>`)
+        .join('');
+      document.getElementById('modal-guide-note').textContent = p.note;
+
+      const tabs = document.getElementById('modal-guide-tabs');
+      tabs.innerHTML = '';
+      Object.values(PLATFORMS).forEach(item => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pb-1 border-b transition';
+        b.style.borderColor = item.id === id ? 'var(--accent)' : 'transparent';
+        b.style.color = item.id === id ? 'var(--ink)' : 'var(--mute)';
+        b.textContent = item.name;
+        b.addEventListener('click', () => updateGuideModal(item.id));
+        tabs.appendChild(b);
+      });
+    }
+
+    function startStory(data) {
+      currentData = data;
+      slideIndex = 0;
+      document.getElementById('view-upload').classList.add('hidden');
+      document.getElementById('view-story').classList.remove('hidden');
+      renderSlide();
+    }
+
+    function renderSlide() {
+      const p = PLATFORMS[activeId];
+      const d = currentData;
+      const stage = document.getElementById('slide-stage');
+      stage.classList.remove('fade-in');
+      void stage.offsetWidth;
+      stage.classList.add('fade-in');
+
+      const prog = document.getElementById('story-progress');
+      prog.innerHTML = Array.from({ length: 7 }, (_, i) => `
+        <button type="button" data-slide="${i}" class="h-1 transition-all" style="background: ${i <= slideIndex ? 'var(--accent)' : 'var(--line)'};"></button>
+      `).join('');
+      prog.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        slideIndex = parseInt(b.dataset.slide, 10);
+        renderSlide();
+      }));
+
+      document.getElementById('slide-counter').textContent = `${slideIndex + 1} / 7`;
+      document.getElementById('btn-prev').disabled = slideIndex === 0;
+      document.getElementById('btn-next').textContent = slideIndex === 6 ? 'Volver al inicio' : 'Siguiente →';
+
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+      if (slideIndex === 0) {
+        stage.innerHTML = `
+          <div>
+            <div class="mono text-xs mb-6" style="color: var(--mute);">${p.name} · ${d.period}</div>
+            <div class="font-medium text-6xl sm:text-8xl tracking-tight leading-none mb-4" style="color: var(--accent);">${d.bigNumber}</div>
+            <h2 class="font-medium text-2xl sm:text-4xl tracking-tight mb-6">${d.bigLabel}</h2>
+          </div>
+          <p class="text-base sm:text-xl max-w-2xl" style="color: var(--mute);">${d.narrative}</p>
+        `;
+      } else if (slideIndex === 1) {
+        stage.innerHTML = `
+          <div>
+            <h2 class="font-medium text-2xl sm:text-3xl mb-6">${d.chartTitle}</h2>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="story-chart"></canvas>
+            </div>
+          </div>
+        `;
+        const ctx = document.getElementById('story-chart').getContext('2d');
+        chartInstance = new Chart(ctx, {
+          type: d.chartType,
+          data: {
+            labels: d.labels,
+            datasets: [{
+              data: d.values,
+              borderColor: p.theme.accent,
+              backgroundColor: d.chartType === 'line' ? `${p.theme.accent}24` : p.theme.accent,
+              borderWidth: 2,
+              fill: d.chartType === 'line',
+              tension: 0.3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: p.theme.mute, font: { family: 'JetBrains Mono', size: 11 } } },
+              y: { grid: { color: p.theme.line }, ticks: { color: p.theme.mute, font: { family: 'JetBrains Mono', size: 11 } } }
+            }
+          }
+        });
+      } else if (slideIndex === 2) {
+        stage.innerHTML = `
+          <div>
+            <h2 class="font-medium text-2xl sm:text-3xl mb-2">${d.habitTitle}</h2>
+            <p class="text-sm sm:text-base mb-8" style="color: var(--mute);">${d.habitSub}</p>
+            <div class="space-y-5">
+              ${d.bars.map(b => `
+                <div>
+                  <div class="flex justify-between text-sm font-medium mb-2">
+                    <span>${b.label}</span>
+                    <span class="mono">${b.val} (${b.pct}%)</span>
+                  </div>
+                  <div class="h-2 overflow-hidden" style="background: var(--line);">
+                    <div class="h-full" style="width: ${Math.max(b.pct, 4)}%; background: var(--accent);"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (slideIndex === 3) {
+        const list = d.topList || d.notes.map((n, i) => ({ label: n, value: `#${i + 1}` }));
+        const title = d.topListTitle || 'Lo más destacado';
+        stage.innerHTML = `
+          <div>
+            <h2 class="font-medium text-2xl sm:text-3xl mb-6">${title}</h2>
+            <ol class="divide-y border-t border-b" style="border-color: var(--line);">
+              ${list.map((item, i) => `
+                <li class="py-3.5 flex items-center justify-between gap-4 text-sm sm:text-base" style="border-color: var(--line);">
+                  <div class="flex items-baseline gap-3 min-w-0">
+                    <span class="mono text-xs shrink-0" style="color: var(--mute);">0${i + 1}</span>
+                    ${item.href ? `<a href="${item.href}" target="_blank" rel="noopener noreferrer" class="truncate underline underline-offset-4 hover:opacity-75">${item.label}</a>` : `<span class="truncate">${item.label}</span>`}
+                  </div>
+                  <span class="mono text-xs shrink-0" style="color: var(--accent);">${item.value}</span>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+        `;
+      } else if (slideIndex === 4) {
+        const extrasHtml = (d.extras || []).length ? `
+          <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t" style="border-color: var(--line);">
+            ${d.extras.map(ex => `<div><div class="font-medium text-base">${ex.value}</div><div class="mono text-xs" style="color: var(--mute);">${ex.label}</div></div>`).join('')}
+          </div>` : '';
+        stage.innerHTML = `
+          <div>
+            <h2 class="font-medium text-2xl sm:text-3xl mb-6">Métricas detalladas</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-b divide-x divide-y sm:divide-y-0 mb-6" style="border-color: var(--line);">
+              ${d.kpis.map(k => `
+                <div class="py-4 px-3" style="border-color: var(--line);">
+                  <div class="font-medium text-lg sm:text-xl">${k.value}</div>
+                  <div class="mono text-xs mt-1" style="color: var(--mute);">${k.label}</div>
+                </div>
+              `).join('')}
+            </div>
+            <ul class="space-y-2.5 text-sm sm:text-base">
+              ${d.notes.map(n => `<li class="flex gap-3"><span style="color: var(--accent);">—</span><span>${n}</span></li>`).join('')}
+            </ul>
+            ${extrasHtml}
+          </div>
+        `;
+      } else if (slideIndex === 5) {
+        const arch = d.archetype || `Usuario constante de ${p.name}`;
+        const archDesc = d.archetypeDesc || d.narrative;
+        const dow = d.dowBars || [];
+        const dowHtml = dow.length ? `
+          <div class="mt-8 pt-6 border-t" style="border-color: var(--line);">
+            <div class="mono text-xs mb-4" style="color: var(--mute);">Actividad por día de la semana</div>
+            <div class="grid grid-cols-7 gap-2 items-end h-24">
+              ${dow.map(x => `
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                  <div class="w-full rounded-sm" style="height: ${Math.max(x.pct, 8)}%; background: ${x.top ? 'var(--accent)' : 'var(--line)'};"></div>
+                  <span class="mono text-[11px]" style="color: ${x.top ? 'var(--ink)' : 'var(--mute)'};">${x.label}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : '';
+        stage.innerHTML = `
+          <div>
+            <div class="mono text-xs mb-3" style="color: var(--mute);">Tu perfil en ${p.name}</div>
+            <h2 class="font-medium text-3xl sm:text-5xl tracking-tight mb-4" style="color: var(--accent);">${arch}</h2>
+            <p class="text-base sm:text-lg max-w-xl" style="color: var(--mute);">${archDesc}</p>
+            ${dowHtml}
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div>
+            <div class="mono text-xs mb-3" style="color: var(--mute);">${p.name} · ${d.period}</div>
+            <div class="font-medium text-5xl sm:text-6xl mb-2" style="color: var(--accent);">${d.bigNumber}</div>
+            <p class="font-medium text-xl mb-8">${d.bigLabel}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-6 border-t" style="border-color: var(--line);">
+              ${d.kpis.map(k => `<div><div class="font-medium text-lg">${k.value}</div><div class="mono text-xs" style="color: var(--mute);">${k.label}</div></div>`).join('')}
+            </div>
+          </div>
+          <p class="mono text-xs mt-8" style="color: var(--mute);">Usa "Descargar foto PNG" para guardar tu póster visual con gráfica y resumen.</p>
+        `;
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        statusMsg.textContent = `Detectando plataforma de ${file.name}...`;
+        statusMsg.style.color = 'var(--ink)';
+        statusMsg.classList.remove('hidden');
+
+        const detectedId = await autoDetectPlatform(file);
+        previewPlatform(detectedId);
+
+        const p = PLATFORMS[detectedId];
+        statusMsg.textContent = `Analizando ${file.name} (${p.name}) localmente...`;
+        const result = await p.parse(file);
+        startStory(result);
+      } catch (err) {
+        statusMsg.textContent = err.message || 'No se pudo leer el archivo.';
+        statusMsg.style.color = '#F43F5E';
+        statusMsg.classList.remove('hidden');
+      }
+    }
+
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+    document.body.addEventListener('dragover', (e) => e.preventDefault());
+    document.body.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    let touchStartX = 0;
+    const slideStageEl = document.getElementById('slide-stage');
+    slideStageEl.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    slideStageEl.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45 && slideIndex < 6) { slideIndex++; renderSlide(); }
+      else if (dx > 45 && slideIndex > 0) { slideIndex--; renderSlide(); }
+    }, { passive: true });
+
+    document.getElementById('btn-demo').addEventListener('click', () => startStory(PLATFORMS[activeId].demo()));
+    document.getElementById('btn-back-upload').addEventListener('click', () => {
+      document.getElementById('view-story').classList.add('hidden');
+      document.getElementById('view-upload').classList.remove('hidden');
+      statusMsg.classList.add('hidden');
+    });
+    document.getElementById('btn-prev').addEventListener('click', () => { if (slideIndex > 0) { slideIndex--; renderSlide(); } });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (slideIndex < 6) { slideIndex++; renderSlide(); }
+      else { slideIndex = 0; renderSlide(); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-story').classList.contains('hidden')) return;
+      if (e.key === 'ArrowRight' && slideIndex < 6) { slideIndex++; renderSlide(); }
+      if (e.key === 'ArrowLeft' && slideIndex > 0) { slideIndex--; renderSlide(); }
+    });
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text).split(' ');
+      let line = '', curY = y;
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, x, curY);
+          line = w;
+          curY += lineHeight;
+        } else line = test;
+      }
+      if (line) { ctx.fillText(line, x, curY); curY += lineHeight; }
+      return curY;
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // Rich 1080x1350 Collectible Poster PNG Exporter
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      if (!currentData) return;
+      const p = PLATFORMS[activeId];
+      const t = p.theme;
+      const d = currentData;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Base background + subtle tonal corner light (no neon slop)
+      ctx.fillStyle = t.bg;
+      ctx.fillRect(0, 0, 1080, 1350);
+      const rad = ctx.createRadialGradient(920, 140, 20, 920, 140, 620);
+      rad.addColorStop(0, `${t.accent}1A`);
+      rad.addColorStop(1, 'transparent');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // 2. Editorial outer frame
+      ctx.strokeStyle = t.line;
+      ctx.lineWidth = 2;
+      roundRectPath(ctx, 44, 44, 992, 1262, 24);
+      ctx.stroke();
+
+      const pad = 96;
+      const w = 1080 - pad * 2;
+      let y = 120;
+
+      // 3. Header row with accent dot
+      ctx.fillStyle = t.accent;
+      ctx.beginPath();
+      ctx.arc(pad + 6, y - 7, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = t.mute;
+      ctx.font = '500 22px "JetBrains Mono", monospace';
+      ctx.fillText(`${p.name}  ·  ${d.period}`, pad + 26, y);
+      y += 110;
+
+      // 4. Giant Hero Metric
+      ctx.fillStyle = t.accent;
+      ctx.font = '500 128px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(d.bigNumber, pad, y);
+      y += 62;
+
+      ctx.fillStyle = t.ink;
+      ctx.font = '500 40px "Plus Jakarta Sans", system-ui, sans-serif';
+      y = wrapCanvasText(ctx, d.bigLabel, pad, y, w, 50);
+      y += 28;
+
+      // 5. Embedded Visual Chart Box (drawn cleanly with real data)
+      const chartH = 220;
+      roundRectPath(ctx, pad, y, w, chartH, 16);
+      ctx.fillStyle = t.surface;
+      ctx.fill();
+      ctx.strokeStyle = t.line;
+      ctx.stroke();
+
+      const vals = (d.values || []).slice(-8);
+      const lbls = (d.labels || []).slice(-8);
+      if (vals.length >= 2) {
+        const maxV = Math.max(...vals, 1);
+        const cx0 = pad + 40;
+        const cw = w - 80;
+        const cyBottom = y + chartH - 48;
+        const ch = chartH - 86;
+
+        // Baseline
+        ctx.strokeStyle = t.line;
+        ctx.beginPath();
+        ctx.moveTo(cx0, cyBottom);
+        ctx.lineTo(cx0 + cw, cyBottom);
+        ctx.stroke();
+
+        const pts = vals.map((v, i) => ({
+          x: cx0 + (i / (vals.length - 1)) * cw,
+          y: cyBottom - (v / maxV) * ch,
+          v,
+          lbl: lbls[i] || ''
+        }));
+
+        // Subtle fill under line
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, cyBottom);
+        pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
+        ctx.lineTo(pts[pts.length - 1].x, cyBottom);
+        ctx.closePath();
+        ctx.fillStyle = `${t.accent}22`;
+        ctx.fill();
+
+        // Stroke line
+        ctx.beginPath();
+        pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.strokeStyle = t.accent;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Dots & labels
+        pts.forEach(pt => {
+          const isPeak = pt.v === maxV;
+          ctx.fillStyle = isPeak ? t.accent : t.surface;
+          ctx.strokeStyle = t.accent;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, isPeak ? 7 : 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isPeak ? t.ink : t.mute;
+          ctx.font = '400 18px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(pt.lbl).slice(0, 7), pt.x, cyBottom + 28);
+        });
+        ctx.textAlign = 'left';
+      }
+      y += chartH + 44;
+
+      // 6. 2x2 Hairline KPI Strip
+      const kpis = (d.kpis || []).slice(0, 4);
+      const colW = w / 2;
+      for (let i = 0; i < kpis.length; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const kx = pad + col * colW;
+        const ky = y + row * 104 + 34;
+        ctx.fillStyle = t.ink;
+        ctx.font = '500 34px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(kpis[i].value, kx, ky);
+        ctx.fillStyle = t.mute;
+        ctx.font = '400 20px "JetBrains Mono", monospace';
+        ctx.fillText(kpis[i].label, kx, ky + 30);
+      }
+      y += 226;
+
+      // 7. Archetype + Top Habit Bars
+      ctx.strokeStyle = t.line;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + w, y); ctx.stroke();
+      y += 46;
+
+      if (d.archetype) {
+        ctx.fillStyle = t.mute;
+        ctx.font = '400 20px "JetBrains Mono", monospace';
+        ctx.fillText('Perfil', pad, y);
+        ctx.fillStyle = t.ink;
+        ctx.font = '500 32px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(d.archetype, pad + 96, y);
+        y += 52;
+      }
+
+      for (const b of (d.bars || []).slice(0, 2)) {
+        ctx.fillStyle = t.mute;
+        ctx.font = '400 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(b.label, pad, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = t.ink;
+        ctx.font = '400 22px "JetBrains Mono", monospace';
+        ctx.fillText(`${b.val} (${b.pct}%)`, pad + w, y);
+        ctx.textAlign = 'left';
+        y += 14;
+        roundRectPath(ctx, pad, y, w, 10, 5);
+        ctx.fillStyle = t.line;
+        ctx.fill();
+        roundRectPath(ctx, pad, y, Math.max((w * b.pct) / 100, 16), 10, 5);
+        ctx.fillStyle = t.accent;
+        ctx.fill();
+        y += 42;
+      }
+
+      // 8. Footer
+      ctx.fillStyle = t.mute;
+      ctx.font = '400 20px "JetBrains Mono", monospace';
+      ctx.fillText('OpenWrapped · Generado localmente', pad, 1255);
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${p.id}-wrapped.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    });
+
+    const gm = document.getElementById('guide-modal');
+    document.getElementById('btn-guide-toggle').addEventListener('click', () => {
+      updateGuideModal(activeId);
+      gm.classList.remove('hidden');
+      gm.classList.add('flex');
+    });
+    document.getElementById('btn-close-guide').addEventListener('click', () => { gm.classList.add('hidden'); gm.classList.remove('flex'); });
+    gm.addEventListener('click', (e) => { if (e.target === gm) { gm.classList.add('hidden'); gm.classList.remove('flex'); } });
+
+    const pm = document.getElementById('privacy-modal');
+    document.getElementById('btn-privacy').addEventListener('click', () => { pm.classList.remove('hidden'); pm.classList.add('flex'); });
+    document.getElementById('btn-close-privacy').addEventListener('click', () => { pm.classList.add('hidden'); pm.classList.remove('flex'); });
+    pm.addEventListener('click', (e) => { if (e.target === pm) { pm.classList.add('hidden'); pm.classList.remove('flex'); } });
+
+    previewPlatform('tiktok');
+  </script>
+</body>
+</html>
